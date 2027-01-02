@@ -1,0 +1,47 @@
+name: check
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      PAPER_CUT_NO_START: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv run --python 3.12 pytest -q
+      # Twice: the second time is an update.
+      - name: Install (Mac and Linux)
+        if: runner.os != 'Windows'
+        run: sh install.sh && sh install.sh
+      - name: Install (Windows)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          foreach ($time in 1, 2) {
+            powershell -ExecutionPolicy ByPass -File install.ps1
+            if ($LASTEXITCODE) { throw 'the installer failed' }
+          }
+          if (-not (Test-Path (Join-Path ([Environment]::GetFolderPath('Programs')) 'paper_cut.lnk'))) { throw 'no shortcut' }
+      - name: Start the installed app, look at its page, and stop it
+        shell: bash
+        run: |
+          "$(uv tool dir --bin)/paper-cut" --port 8455 &
+          curl -sf --retry 40 --retry-delay 1 --retry-all-errors http://127.0.0.1:8455/api/setup
+          curl -sf http://127.0.0.1:8455/ | grep -q paper_cut
+          curl -sf -X POST http://127.0.0.1:8455/api/quit
+          wait
+      - name: Download llama.cpp and run it
+        shell: bash
+        run: >
+          uv run --python 3.12 python -c "import platform, subprocess;
+          from paper_cut.downloads import install_llama; from paper_cut.hardware import machine;
+          subprocess.run([str(install_llama(platform.system(), machine())), '--version'], check=True)"

@@ -1,0 +1,45 @@
+[project]
+name = "paper-cut"
+version = "0.1.0"
+description = "Read papers section by section, in clear language, with links back to the source."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.12,<3.15"  # the versions tested
+dependencies = [
+    "fastapi",
+    "uvicorn",
+    "python-multipart",
+    "openai>=3.71",  # the lowest version tested; the prompt cache options need a recent one
+    "httpx",
+    "httpx2>=2.18.1",
+    "keyring",
+    "psutil",
+    "pydantic>=2",
+    "truststore",
+    "anthropic>=2.25",
+    "google-genai>=3.12",
+    "pdfplumber>=0.11.11",
+    "pypdfium2>=5.16.1",
+    "pillow>=13.0.0",
+]
+
+[project.scripts]
+paper-cut = "paper_cut.app:main"
+
+[project.gui-scripts]
+paper-cut-window = "paper_cut.app:main_window"
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "httpx",
+    "reportlab>=5.2.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
